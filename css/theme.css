@@ -1,0 +1,108 @@
+/* =========================================================
+   TEMA VISUAL  (aquí se aplicará la plantilla de Craft)
+   Cambiando solo estas variables cambia el aspecto de toda la app.
+   ========================================================= */
+:root {
+  /* Colores base */
+  --color-fondo: #f5f5f2;
+  --color-superficie: #ffffff;
+  --color-texto: #1c2a2f;
+  --color-texto-suave: #5f6b70;
+  --color-borde: #e2e2dc;
+  --color-primario: #1f3a40;      /* barra superior, botones principales */
+  --color-primario-texto: #ffffff;
+  --color-acento: #2e8b57;        /* seleccionado, progreso */
+  --color-aviso: #c0392b;         /* avisos en rojo */
+  --color-resaltado: #e8f4ec;     /* fondo de elementos seleccionados */
+  --color-icono: #1f3a40;         /* iconos (casillas de Más y barra de abajo) */
+  --color-nav-activa: #f5f5f2;    /* fondo de la pestaña seleccionada en la barra de abajo */
+
+  /* Colores por macro */
+  --color-carbos: #d98e04;
+  --color-proteina: #b5473a;
+  --color-grasas: #3d7ea6;
+  --color-kcal: #1f3a40;
+
+  /* Grupos */
+  --color-salado: #7a1f2b;        /* burdeos */
+  --color-dulce: #6a3d9a;         /* entre morado y violeta */
+
+  /* Tipografía */
+  --fuente: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --tam-texto: 16px;
+  --tam-pequeno: 13px;
+  --tam-titulo: 22px;
+
+  /* Avisos y mensajes */
+  --color-provisional-fondo: #fff4d6;
+  --color-provisional-borde: #f0d58a;
+  --color-provisional-texto: #7a5b00;
+  --color-toast-fondo: #1c2a2f;
+  --color-agua: #2f8fd8;
+  --color-plan: #7c4dde;          /* lo planeado (meal prep) */
+  --color-plan-texto: #5a34b0;
+  --color-plan-fondo: #f3eefd;
+
+  /* Formas */
+  --radio: 14px;
+  --radio-pequeno: 8px;
+  --sombra: 0 1px 4px rgba(0, 0, 0, 0.08);
+  color-scheme: light;
+}
+
+/* =========================================================
+   MODO OSCURO
+   - Se activa si el cliente elige "Oscuro" en Ajustes,
+   - o si elige "Sistema" (por defecto) y su móvil/ordenador está en modo oscuro.
+   Los dos bloques de abajo deben tener los mismos valores.
+   ========================================================= */
+:root[data-tema="oscuro"] {
+  --color-fondo: #11181a;
+  --color-superficie: #1b2427;
+  --color-texto: #e6eced;
+  --color-texto-suave: #9aa8ab;
+  --color-borde: #2d393c;
+  --color-primario: #24464d;
+  --color-primario-texto: #ffffff;
+  --color-acento: #3fae6f;
+  --color-aviso: #e0574a;
+  --color-resaltado: #1d3528;
+  --color-icono: #8fb8c0;         /* turquesa suave (alternativa si cambia la base: gris perla #c3ced0) */
+  --color-nav-activa: #26393d;
+  --color-kcal: #8fb8c0;
+  --color-provisional-fondo: #3a3115;
+  --color-provisional-borde: #6b5a1f;
+  --color-provisional-texto: #f0d58a;
+  --color-toast-fondo: #33454a;
+  --color-plan: #a98bff;
+  --color-plan-texto: #c9b6ff;
+  --color-plan-fondo: #251d3a;
+  --sombra: 0 1px 4px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --color-fondo: #11181a;
+    --color-superficie: #1b2427;
+    --color-texto: #e6eced;
+    --color-texto-suave: #9aa8ab;
+    --color-borde: #2d393c;
+    --color-primario: #24464d;
+    --color-primario-texto: #ffffff;
+    --color-acento: #3fae6f;
+    --color-aviso: #e0574a;
+    --color-resaltado: #1d3528;
+    --color-icono: #8fb8c0;
+    --color-nav-activa: #26393d;
+    --color-kcal: #8fb8c0;
+    --color-provisional-fondo: #3a3115;
+    --color-provisional-borde: #6b5a1f;
+    --color-provisional-texto: #f0d58a;
+    --color-toast-fondo: #33454a;
+    --color-plan: #a98bff;
+    --color-plan-texto: #c9b6ff;
+    --color-plan-fondo: #251d3a;
+    --sombra: 0 1px 4px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
