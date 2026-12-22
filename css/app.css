@@ -86,10 +86,12 @@ main {
   border: 1px solid rgba(255, 255, 255, .45);
   box-shadow: 0 6px 18px rgba(0, 0, 0, .18), inset 0 1.5px 2px rgba(255, 255, 255, .65), inset 0 -2px 5px rgba(255, 255, 255, .2);
 }
-.barra-nav.arrastrando .burbuja-nav { opacity: 1; scale: 1.08 1.16; transition: translate .12s ease-out, scale .2s, opacity .12s; }
-.barra-nav.arrastrando a.activa { background: none; }
+.barra-nav.arrastrando .burbuja-nav { opacity: 1; scale: 1.08 1.16; transition: scale .2s; will-change: translate, scale; }
+/* Mientras se desliza se quita el desenfoque de la barra: recalcularlo en cada movimiento da tirones en el móvil. */
+.barra-nav.arrastrando { background: var(--color-superficie); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.barra-nav.arrastrando a, .barra-nav.arrastrando a.activa { background: none; transition: none; }
 .barra-nav.arrastrando a.activa svg { scale: 1.22; }
-.barra-nav.soltando .burbuja-nav { scale: 1; transition: translate .2s cubic-bezier(.3, 1.5, .6, 1), scale .2s; }
+.barra-nav.soltando .burbuja-nav { scale: 1; }
 @media (prefers-reduced-motion: reduce) {
   .barra-nav .burbuja-nav, .barra-nav a svg { transition: none !important; }
 }

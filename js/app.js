@@ -1813,64 +1813,109 @@ function enrutar() {
 // Eventos (un único escuchador para toda la app)
 // =========================================================
 // ---------- Barra inferior deslizable ----------
-// Se pone el dedo (o el ratón) en la barra y se desliza: la pestaña bajo el dedo se resalta,
-// y al soltar se abre esa pestaña. Un toque normal sigue funcionando igual.
-let arrastreNav = null;
-function pestanaBajo(x, y) {
-  const el = document.elementFromPoint(x, y);
-  return el && el.closest('.barra-nav a');
+// Se pone el dedo (o el ratón) en la barra y se desliza: la pestaña más cercana al dedo se resalta,
+// y al soltar se abre. Solo cuenta la posición horizontal: da igual que el dedo se vaya
+// hacia arriba, hacia abajo o hasta el borde de la pantalla. Un toque normal sigue funcionando igual.
+let arrastreNav = null; // gesto en curso
+let cierreNav = null;   // gesto recién soltado: la burbuja se está posando y luego se abre la pestaña
+
+const marcarPestana = (barra, pestana) =>
+  barra.querySelectorAll('a').forEach(a => a.classList.toggle('activa', a === pestana));
+
+function pestanaCercana(barra, x) {
+  let mejor = null, minimo = Infinity;
+  for (const a of barra.querySelectorAll('a')) {
+    const c = a.getBoundingClientRect();
+    const distancia = Math.abs(x - (c.left + c.width / 2));
+    if (distancia < minimo) { minimo = distancia; mejor = a; }
+  }
+  return mejor;
 }
-// Burbuja de cristal que sigue al dedo (imita el efecto de iOS). Se coloca sobre una pestaña o en una posición x.
-function colocarBurbuja(barra, pestana, x) {
-  const burbuja = barra.querySelector('.burbuja-nav');
-  const caja = barra.getBoundingClientRect();
-  const ancho = barra.querySelector('a').offsetWidth;
-  burbuja.style.width = ancho + 'px';
-  const centro = pestana ? pestana.offsetLeft + ancho / 2 : x - caja.left;
-  const izq = Math.max(4, Math.min(barra.clientWidth - ancho - 4, centro - ancho / 2));
-  burbuja.style.translate = izq + 'px 0';
+
+// Burbuja de cristal (imita el efecto de iOS). Persigue su destino con un único movimiento
+// continuo, en lugar de empezar una animación nueva con cada movimiento del dedo.
+function crearBurbuja(barra, pestana) {
+  const el = barra.querySelector('.burbuja-nav');
+  const ancho = pestana.offsetWidth;
+  const izquierda = barra.getBoundingClientRect().left + barra.clientLeft;
+  const limitar = (izq) => Math.max(4, Math.min(barra.clientWidth - ancho - 4, izq));
+  const sinAnimar = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pos = limitar(pestana.offsetLeft), destino = pos, cuadro = 0, antes = 0;
+  const pintarla = () => { el.style.translate = `${pos}px 0`; };
+  const paso = (t) => {
+    const dt = Math.min(50, t - antes);
+    antes = t;
+    pos += (destino - pos) * (1 - Math.exp(-dt / 40));
+    cuadro = Math.abs(destino - pos) > 0.3 ? requestAnimationFrame(paso) : 0;
+    if (!cuadro) pos = destino;
+    pintarla();
+  };
+  const ir = (izq) => {
+    destino = limitar(izq);
+    if (sinAnimar) { pos = destino; pintarla(); return; }
+    if (!cuadro) { antes = performance.now(); cuadro = requestAnimationFrame(paso); }
+  };
+  el.style.width = ancho + 'px';
+  pintarla();
+  return {
+    seguir: (x) => ir(x - izquierda - ancho / 2),
+    posarse: (a) => ir(a.offsetLeft),
+    parar: () => { cancelAnimationFrame(cuadro); cuadro = 0; },
+  };
 }
+
+// Si se vuelve a tocar la barra antes de que termine el gesto anterior, ese se anula
+// (así no quedan dos burbujas ni dos gestos a la vez).
+function anularCierreNav() {
+  if (!cierreNav) return;
+  clearTimeout(cierreNav.reloj);
+  cierreNav.burbuja.parar();
+  cierreNav.barra.classList.remove('arrastrando', 'soltando');
+  marcarPestana(cierreNav.barra, cierreNav.original);
+  cierreNav = null;
+  ignorarClick = false;
+}
+
 document.addEventListener('pointerdown', (e) => {
   const barra = e.target.closest('.barra-nav');
-  if (!barra || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  arrastreNav = { barra, x0: e.clientX, movido: false, original: barra.querySelector('a.activa') };
+  if (!barra || arrastreNav || (e.pointerType === 'mouse' && e.button !== 0)) return; // un solo dedo a la vez
+  anularCierreNav();
+  arrastreNav = { barra, dedo: e.pointerId, x0: e.clientX, x: e.clientX, burbuja: null, original: barra.querySelector('a.activa') };
 });
 document.addEventListener('pointermove', (e) => {
-  if (!arrastreNav) return;
-  if (!arrastreNav.movido && Math.abs(e.clientX - arrastreNav.x0) > 8) {
-    arrastreNav.movido = true;
-    colocarBurbuja(arrastreNav.barra, arrastreNav.original); // sale de la pestaña actual
-    void arrastreNav.barra.offsetWidth; // fija esa posición antes de activar la animación
-    arrastreNav.barra.classList.add('arrastrando');
+  const g = arrastreNav;
+  if (!g || e.pointerId !== g.dedo) return;
+  g.x = e.clientX;
+  if (!g.burbuja) {
+    if (Math.abs(g.x - g.x0) <= 8) return;
+    g.burbuja = crearBurbuja(g.barra, g.original || pestanaCercana(g.barra, g.x0)); // sale de la pestaña actual
+    g.barra.classList.add('arrastrando');
   }
-  if (!arrastreNav.movido) return;
-  colocarBurbuja(arrastreNav.barra, null, e.clientX);
-  const a = pestanaBajo(e.clientX, e.clientY);
-  if (!a) return;
-  arrastreNav.barra.querySelectorAll('a').forEach(x => x.classList.toggle('activa', x === a));
+  g.burbuja.seguir(g.x);
+  marcarPestana(g.barra, pestanaCercana(g.barra, g.x));
 });
-function terminarArrastreNav(e, cancelado) {
-  if (!arrastreNav) return;
-  const { movido, barra, original } = arrastreNav;
+function terminarArrastreNav(e) {
+  const g = arrastreNav;
+  if (!g || e.pointerId !== g.dedo) return;
   arrastreNav = null;
-  if (!movido) return; // fue un toque: lo gestiona el enlace normal
-  const a = !cancelado && pestanaBajo(e.clientX, e.clientY);
-  if (a) {
-    ignorarClick = true;
-    setTimeout(() => { ignorarClick = false; }, 300);
-  } else {
-    barra.querySelectorAll('a').forEach(x => x.classList.toggle('activa', x === original));
-  }
-  // La burbuja se posa en la pestaña y después se abre.
-  if (a || original) colocarBurbuja(barra, a || original);
-  barra.classList.add('soltando');
-  setTimeout(() => {
-    barra.classList.remove('arrastrando', 'soltando');
-    if (a) location.hash = a.getAttribute('href');
-  }, 200);
+  if (!g.burbuja) return; // fue un toque: lo gestiona el enlace normal
+  // Si iOS corta el gesto (pointercancel), vale la última posición del dedo.
+  const a = pestanaCercana(g.barra, g.x);
+  marcarPestana(g.barra, a);
+  g.burbuja.posarse(a);
+  g.barra.classList.add('soltando');
+  ignorarClick = true;
+  const reloj = setTimeout(() => {
+    cierreNav = null;
+    ignorarClick = false;
+    g.burbuja.parar();
+    g.barra.classList.remove('arrastrando', 'soltando');
+    location.hash = a.getAttribute('href');
+  }, 180);
+  cierreNav = { reloj, barra: g.barra, burbuja: g.burbuja, original: g.original };
 }
-document.addEventListener('pointerup', (e) => terminarArrastreNav(e, false));
-document.addEventListener('pointercancel', (e) => terminarArrastreNav(e, true));
+document.addEventListener('pointerup', terminarArrastreNav);
+document.addEventListener('pointercancel', terminarArrastreNav);
 
 // ---------- Deslizar a la izquierda para mostrar la papelera ----------
 let deslizando = null;
