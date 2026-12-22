@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Macrito</title>
-  <meta name="theme-color" content="#1f3a40">
+  <meta name="theme-color" content="#f5f5f2">
   <!-- Para que en iPhone se instale como app ("Añadir a pantalla de inicio") -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -16,6 +16,15 @@
   <script>
     // Aplica el tema elegido antes de pintar nada (evita un parpadeo).
     document.documentElement.dataset.tema = localStorage.getItem('tema') || 'sistema';
+    // La barra de estado del móvil lleva el color de la cabecera (--color-cabecera de theme.css).
+    const sistemaOscuro = matchMedia('(prefers-color-scheme: dark)');
+    function colorBarraEstado() {
+      const tema = document.documentElement.dataset.tema;
+      const oscuro = tema === 'oscuro' || (tema !== 'claro' && sistemaOscuro.matches);
+      document.querySelector('meta[name="theme-color"]').content = oscuro ? '#24464d' : '#f5f5f2';
+    }
+    colorBarraEstado();
+    sistemaOscuro.addEventListener('change', colorBarraEstado);
   </script>
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/app.css">

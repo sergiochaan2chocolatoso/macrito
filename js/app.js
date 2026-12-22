@@ -1969,6 +1969,7 @@ document.addEventListener('click', async (e) => {
     case 'tema':
       localStorage.setItem('tema', valor);
       document.documentElement.dataset.tema = valor;
+      window.colorBarraEstado(); // definida en index.html
       enrutar(); break;
     case 'planear-fuera': planearFuera(valor); break;
     case 'plan-si': cumplirPlan(id); break;

@@ -20,8 +20,9 @@ button { cursor: pointer; }
 
 /* ---------- Cabecera ---------- */
 .cabecera {
-  background: var(--color-primario);
-  color: var(--color-primario-texto);
+  background: var(--color-cabecera);
+  color: var(--color-cabecera-texto);
+  box-shadow: 0 1px 0 var(--color-cabecera-borde);
   padding: calc(env(safe-area-inset-top) + 14px + var(--aire-cabecera)) 18px 14px;
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; gap: 10px;

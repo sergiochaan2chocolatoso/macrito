@@ -11,6 +11,9 @@
   --color-borde: #e2e2dc;
   --color-primario: #1f3a40;      /* barra superior, botones principales */
   --color-primario-texto: #ffffff;
+  --color-cabecera: #f5f5f2;      /* cabecera clara: la neblina blanca de iOS no se nota */
+  --color-cabecera-texto: #1c2a2f;
+  --color-cabecera-borde: #e2e2dc;
   --color-acento: #2e8b57;        /* seleccionado, progreso */
   --color-aviso: #c0392b;         /* avisos en rojo */
   --color-resaltado: #e8f4ec;     /* fondo de elementos seleccionados */
@@ -64,6 +67,9 @@
   --color-borde: #2d393c;
   --color-primario: #24464d;
   --color-primario-texto: #ffffff;
+  --color-cabecera: #24464d;
+  --color-cabecera-texto: #ffffff;
+  --color-cabecera-borde: transparent;
   --color-acento: #3fae6f;
   --color-aviso: #e0574a;
   --color-resaltado: #1d3528;
@@ -89,6 +95,9 @@
     --color-borde: #2d393c;
     --color-primario: #24464d;
     --color-primario-texto: #ffffff;
+    --color-cabecera: #24464d;
+    --color-cabecera-texto: #ffffff;
+    --color-cabecera-borde: transparent;
     --color-acento: #3fae6f;
     --color-aviso: #e0574a;
     --color-resaltado: #1d3528;
