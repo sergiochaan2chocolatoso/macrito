@@ -3,6 +3,7 @@ import { RECETAS_CREADOR, TUTORIALES } from './creador.js';
 import { catalogoBase, NUTRIENTES } from './catalogo.js';
 import { calcularObjetivos, explicacionFormulas, aguaRecomendada, NIVELES_ACTIVIDAD, OBJETIVOS, PROVISIONAL } from './formulas.js';
 import { ICONOS } from './iconos.js';
+import { dibujoDe } from './dibujos.js';
 
 // =========================================================
 // Estado en memoria
@@ -16,7 +17,10 @@ const estado = {
   recetas: [],
   recetasPestana: 'mias',
   recetaBorrador: null, // receta que se está creando o editando
-  compra: [],           // lista de la compra: { id, texto, alimentoId, hecho }
+  compra: [],           // lista de la compra: { id, texto, alimentoId, hecho, super }
+  compraBusqueda: '',
+  compraAbierta: false, // si se ve la lista de "Tus productos" para añadir
+  nombreNuevo: '',      // nombre con el que se abre "Nuevo alimento" desde la compra
 };
 
 let plato = null; // comida que se está armando
@@ -47,6 +51,12 @@ function lunesDeEstaSemana() {
   return fechaISO(d);
 }
 const alimentoPorId = (id) => estado.alimentos.find(a => a.id === id);
+
+// Foto del alimento o, si no tiene, su dibujo.
+const figura = (a) => a.foto
+  ? `<img class="figura" src="${a.foto}" alt="">`
+  : `<span class="figura dibujo" aria-hidden="true">${dibujoDe(a.nombre)}</span>`;
+const hojaReal = `<span class="hoja-real" role="img" aria-label="Comida real" title="Comida real">${ICONOS.hoja}</span>`;
 
 // Cantidad en la unidad del alimento (gramos o piezas) -> gramos
 function aGramos(alimento, cantidad) {
@@ -375,6 +385,7 @@ function descargarRecordatoriosAgua() {
 // Marco: cabecera + contenido + barra inferior
 // =========================================================
 function pintar({ titulo, volver, contenido, pestana, sinBarra, extra = '' }) {
+  document.body.dataset.pestana = pestana || '';
   const scroll = window.scrollY;
   const mismaVista = document.body.dataset.vista === titulo;
   document.body.dataset.vista = titulo;
@@ -391,7 +402,7 @@ function pintar({ titulo, volver, contenido, pestana, sinBarra, extra = '' }) {
 
 function barraNavegacion(activa) {
   const items = [['inicio', 'Inicio'], ['cocina', 'Cocina'], ['recetas', 'Recetas'], ['registro', 'Registro'], ['mas', 'Más']];
-  return `<nav class="barra-nav">${items.map(([id, nombre]) =>
+  return `<nav class="barra-nav"><span class="burbuja-nav" aria-hidden="true"></span>${items.map(([id, nombre]) =>
     `<a href="#/${id}" draggable="false" class="${activa === id ? 'activa' : ''}">${ICONOS[id]}<span>${nombre}</span></a>`).join('')}</nav>`;
 }
 
@@ -565,23 +576,25 @@ function opcionAlimento(a, columna) {
       : `${r1(a.racion)} g`;
     bloqueCantidad = `<div class="cantidad">
       <div class="suave" style="width:100%">1 ración = ${equivale}</div>
-      <span class="suave">Raciones:</span>${opciones}
+      ${opciones}
       <span style="white-space:nowrap"><input type="number" inputmode="decimal" min="0" step="any" value="${cant}" data-accion="cantidad-manual" data-id="${a.id}" aria-label="Cantidad"> <span class="suave">${u}</span></span>
       ${usos >= 3 ? `<div class="suave" style="width:100%">Llevas ${usos} esta semana: no está mal variar, así no lo aborreces y tienes más diversidad de micronutrientes.</div>` : ''}
     </div>`;
   }
   const opcion = `<div class="alimento-opcion ${sel ? 'seleccionado' : ''} ${plato.fijos.has(a.id) ? 'fijo' : ''}" data-accion="elegir" data-id="${a.id}">
       <div class="check">${sel ? '✓' : ''}</div>
-      ${a.foto ? `<img class="miniatura" src="${a.foto}" alt="">` : ''}
+      ${a.real ? hojaReal : ''}
+      ${figura(a)}
       <div class="principal">
         <div class="nombre">${esc(a.nombre)}</div>
-        <div>${a.real ? '<span class="etiqueta-mini real">real</span>' : ''}${usos ? `<span class="etiqueta-mini usos">${usos}× semana</span>` : ''}</div>
-        ${!a.enCocina ? `<button class="chip chip-pequeno" data-accion="a-cocina" data-id="${a.id}" title="Añadir a mi cocina">+ Tengo en casa</button>` : ''}
+        <div class="dato">${coma(a.valores[columna])} g<span class="suave">/100 g</span></div>
+        ${usos ? `<span class="etiqueta-mini usos">${usos}× semana</span>` : ''}
       </div>
-      <div class="dato">${r1(a.valores[columna])} g<span class="suave">/100g</span></div>
+      ${!a.enCocina ? `<button class="chip boton-casa" data-accion="a-cocina" data-id="${a.id}" title="Añadir a mi cocina">+ Tengo en casa</button>` : ''}
     </div>`;
+  // Casilla de la cuadrícula: al elegirla ocupa todo el ancho y muestra las raciones.
   // En "En tu cocina" se puede deslizar a la izquierda para quitarlo (aparece la papelera).
-  return (a.enCocina ? envolverDeslizable(a.id, opcion) : opcion) + bloqueCantidad;
+  return `<div class="opcion ${sel ? 'elegida' : ''}">${a.enCocina ? envolverDeslizable(a.id, opcion) : opcion}${bloqueCantidad}</div>`;
 }
 
 function envolverDeslizable(id, html) {
@@ -604,11 +617,11 @@ function vistaArmar() {
       <div class="dentro">
         <details class="subdesplegable" data-col="${col}-cocina" ${plato.abiertos.has(col + '-cocina') ? 'open' : ''}>
           <summary>En tu cocina (${enCocina.length})</summary>
-          ${enCocina.length ? enCocina.map(a => opcionAlimento(a, col)).join('') + '<div class="suave" style="margin:-2px 0 8px">Desliza un alimento hacia la izquierda para quitarlo de tu cocina.</div>' : '<div class="suave" style="padding:4px 0 10px">Aún no tienes alimentos aquí. Mira las sugerencias y pulsa "+ Tengo en casa".</div>'}
+          ${enCocina.length ? `<div class="cuadricula-alimentos">${enCocina.map(a => opcionAlimento(a, col)).join('')}</div>` + '<div class="suave" style="margin:6px 0 8px">Desliza un alimento hacia la izquierda para quitarlo de tu cocina.</div>' : '<div class="suave" style="padding:4px 0 10px">Aún no tienes alimentos aquí. Mira las sugerencias y pulsa "+ Tengo en casa".</div>'}
         </details>
         <details class="subdesplegable" data-col="${col}-sugerencias" ${plato.abiertos.has(col + '-sugerencias') ? 'open' : ''}>
           <summary>Sugerencias (${sugerencias.length})</summary>
-          ${sugerencias.map(a => opcionAlimento(a, col)).join('')}
+          <div class="cuadricula-alimentos">${sugerencias.map(a => opcionAlimento(a, col)).join('')}</div>
         </details>
       </div>
     </details>`;
@@ -663,7 +676,7 @@ function vistaArmar() {
         <div class="suave" style="margin-bottom:4px">Ordenar</div>
         <div class="chips" style="margin:0 0 8px">${ordenes}</div>
         <div style="display:flex;align-items:center;gap:8px">
-          <label class="interruptor"><input type="checkbox" data-accion="solo-real" ${plato.soloReal ? 'checked' : ''}> Solo comida real</label>
+          <label class="interruptor"><input type="checkbox" data-accion="solo-real" ${plato.soloReal ? 'checked' : ''}> Solo comida real ${hojaReal}</label>
           <button class="boton-info" data-accion="info-real" aria-label="Qué es comida real">i</button>
         </div>
       </div>
@@ -760,10 +773,10 @@ function vistaCocina() {
   const filas = lista.map(a => {
     const fila = `
     <div class="fila" data-accion="ir" data-ruta="#/alimento/${a.id}">
-      ${a.foto ? `<img class="miniatura" src="${a.foto}" alt="">` : ''}
+      ${figura(a)}
       <div class="principal">
-        <div class="nombre">${esc(a.nombre)}</div>
-        <div>${a.columnas.map(c => `<span class="etiqueta-mini ${c}">${c === 'carbos' ? 'C' : c === 'proteina' ? 'P' : 'G'}</span>`).join('')}${a.real ? '<span class="etiqueta-mini real">real</span>' : ''}
+        <div class="nombre">${esc(a.nombre)}${a.real ? ' ' + hojaReal : ''}</div>
+        <div>${a.columnas.map(c => `<span class="etiqueta-mini ${c}">${c === 'carbos' ? 'C' : c === 'proteina' ? 'P' : 'G'}</span>`).join('')}
           <span class="suave">${r(a.valores.kcal)} kcal/100g · ${a.grupo}</span></div>
       </div>
       ${enCocina ? '<span class="suave">›</span>' : `<button class="chip" data-accion="a-cocina" data-id="${a.id}">+ Tengo en casa</button>`}
@@ -788,16 +801,17 @@ function vistaCocina() {
 function vistaAlimento(id) {
   const nuevo = id === 'nuevo';
   const a = nuevo ? {
-    id: 'propio-' + nuevoId(), nombre: '', grupo: 'salado', columnas: [], real: true, gramosPieza: 0, racion: 100,
+    id: 'propio-' + nuevoId(), nombre: estado.nombreNuevo, grupo: 'salado', columnas: [], real: true, gramosPieza: 0, racion: 100,
     valores: Object.fromEntries(NUTRIENTES.map(([k]) => [k, 0])), supermercados: [], enCocina: true, deCatalogo: false, ultimasCantidades: [],
   } : alimentoPorId(id);
   if (!a) { location.hash = '#/cocina'; return; }
+  estado.nombreNuevo = '';
 
   const campoNum = (clave, nombre, u) => `<div class="campo"><label>${nombre} (${u})</label>
     <input type="number" inputmode="decimal" step="any" min="0" name="v-${clave}" value="${a.valores[clave] ?? 0}"></div>`;
   const macros = NUTRIENTES.slice(0, 6);
   const micros = NUTRIENTES.slice(6);
-  const supers = [0, 1, 2, 3].map(i => `<input name="super-${i}" placeholder="Supermercado ${i + 1}" value="${esc(a.supermercados[i] || '')}" style="margin-bottom:6px">`).join('');
+  const supers = [0, 1, 2, 3].map(i => `<input name="super-${i}" list="lista-supers" autocomplete="off" placeholder="Supermercado ${i + 1}" value="${esc(a.supermercados[i] || '')}" style="margin-bottom:6px">`).join('');
 
   pintar({
     titulo: nuevo ? 'Nuevo alimento' : 'Editar alimento', volver: true, pestana: 'cocina',
@@ -837,7 +851,8 @@ function vistaAlimento(id) {
           <label class="interruptor"><input type="checkbox" name="real" ${a.real ? 'checked' : ''}> Es comida real</label>
           <button type="button" class="boton-info" data-accion="info-real-form" aria-label="Información sobre comida real">i</button></div>
         <div class="campo"><label class="interruptor"><input type="checkbox" name="enCocina" ${a.enCocina ? 'checked' : ''}> Tengo en casa (está en mi cocina)</label></div>
-        <div class="campo"><label>Dónde lo compras (hasta 4)</label>${supers}</div>
+        <div class="campo"><label>Dónde lo compras (hasta 4)</label>${supers}
+          <datalist id="lista-supers">${supermercadosConocidos().map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
         ${a.deCatalogo ? '<p class="suave">Valores aproximados del catálogo base (USDA). Puedes ajustarlos a tu producto.</p>' : ''}
         <button class="btn bloque" type="submit">Guardar</button>
         ${!nuevo && !a.deCatalogo ? '<button class="btn bloque peligro" type="button" data-accion="borrar-alimento" style="margin-top:10px">Borrar alimento</button>' : ''}
@@ -1057,29 +1072,110 @@ function faltanParaPlanes() {
   });
 }
 
+// Supermercados que el cliente ya ha escrito en algún alimento (sin repetir "lidl" y "Lidl").
+function supermercadosConocidos() {
+  const vistos = new Map();
+  for (const s of [...estado.alimentos.flatMap(a => a.supermercados || []), ...estado.compra.map(x => x.super)]) {
+    if (s && !vistos.has(s.toLowerCase())) vistos.set(s.toLowerCase(), s);
+  }
+  return [...vistos.values()].sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+// Dónde se va a comprar: el elegido para esta compra o, si no, el primero del alimento.
+const superDe = (x) => x.super || (alimentoPorId(x.alimentoId)?.supermercados || [])[0] || '';
+
+// "Tus productos": lo que tienes o has tenido en la cocina, lo que has creado y lo que ya has comido.
+function misProductos() {
+  const comidos = new Set(estado.comidas.flatMap(c => (c.items || []).map(i => i.id)));
+  return estado.alimentos
+    .filter(a => a.enCocina || a.habitual || !a.deCatalogo || (a.supermercados || []).length || comidos.has(a.id))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+const sinTildes = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+function selectorCompra() {
+  const q = estado.compraBusqueda.trim();
+  const productos = misProductos();
+  const lista = productos.filter(a => !q || sinTildes(a.nombre).includes(sinTildes(q)));
+  const filas = lista.map(a => {
+    const puesto = estado.compra.some(x => x.alimentoId === a.id && !x.hecho);
+    const supers = (a.supermercados || []).join(', ');
+    return `<div class="fila">
+        ${figura(a)}
+        <div class="principal"><div class="nombre">${esc(a.nombre)}</div><div class="suave">${supers ? esc(supers) : 'Sin supermercado'}</div></div>
+        <button class="chip" data-accion="compra-anadir" data-id="${a.id}" ${puesto ? 'disabled' : ''}>${puesto ? '✓ En la lista' : '+ Añadir'}</button>
+      </div>`;
+  }).join('');
+  const crear = `<button class="btn bloque secundario" type="button" data-accion="compra-crear" style="margin-top:10px">+ Crear ${q ? `"${esc(q)}"` : 'un alimento'}</button>`;
+  return `<form id="form-compra" class="tarjeta">
+      <input class="buscador" type="search" placeholder="Buscar en tus productos…" autocomplete="off" value="${esc(estado.compraBusqueda)}" data-accion="buscar-compra">
+      <button class="chip" type="button" data-accion="compra-abrir">${estado.compraAbierta || q ? 'Ocultar mis productos' : `Ver mis productos (${productos.length})`}</button>
+      ${estado.compraAbierta || q ? `<div class="lista-productos">${filas || `<div class="vacio">${q ? 'No tienes ningún producto con ese nombre.' : 'Aún no tienes productos. Añádelos en Cocina con "+ Tengo en casa" o crea uno.'}</div>`}</div>${lista.length && !q ? '' : crear}` : ''}
+    </form>`;
+}
+
+// Elegir (o apuntar) el supermercado de un producto de la lista.
+async function elegirSuper(id) {
+  const x = estado.compra.find(c => c.id === id);
+  if (!x) return;
+  const a = alimentoPorId(x.alimentoId);
+  const actual = superDe(x).toLowerCase();
+  const propios = (a && a.supermercados) || [];
+  const opciones = [...propios, ...supermercadosConocidos().filter(s => !propios.some(p => p.toLowerCase() === s.toLowerCase()))];
+  const { i, datos } = await ventana('¿Dónde lo compras?', `
+    <p class="suave" style="margin-top:0">${esc(x.texto)}</p>
+    <div class="casillas-check">${opciones.map(s => `<label><input type="radio" name="super" value="${esc(s)}" ${s.toLowerCase() === actual ? 'checked' : ''}> ${esc(s)}</label>`).join('')}</div>
+    <div class="campo" style="margin-top:14px"><label>${opciones.length ? 'Otro supermercado' : 'Supermercado'}</label><input name="otro" autocomplete="off" placeholder="Ej.: Mercadona"></div>`,
+    [{ texto: 'Cancelar', clase: 'secundario' }, { texto: 'Guardar' }]);
+  if (i !== 1) return;
+  const escrito = String(datos.otro || '').trim();
+  const elegido = opciones.find(s => s.toLowerCase() === escrito.toLowerCase()) || escrito || datos.super;
+  if (!elegido) return;
+  x.super = elegido;
+  // Se recuerda en el alimento para la próxima vez (hasta 4).
+  if (a && propios.length < 4 && !propios.some(p => p.toLowerCase() === elegido.toLowerCase())) {
+    a.supermercados = [...propios, elegido];
+    await db.guardar('alimentos', a);
+  }
+  await guardarCompra();
+  enrutar();
+}
+
 function vistaCompra() {
   const pendientes = estado.compra.filter(x => !x.hecho);
   const hechos = estado.compra.filter(x => x.hecho);
   const faltan = faltanParaPlanes();
   const fila = (x) => {
-    const a = x.alimentoId ? alimentoPorId(x.alimentoId) : null;
-    const supers = a && a.supermercados && a.supermercados.length ? a.supermercados.join(', ') : '';
+    const a = alimentoPorId(x.alimentoId);
+    const s = superDe(x);
+    const otros = ((a && a.supermercados) || []).filter(o => o.toLowerCase() !== s.toLowerCase());
     return `<div class="fila fila-compra ${x.hecho ? 'hecho' : ''}">
         <button class="check-compra" data-accion="compra-marcar" data-id="${x.id}" aria-label="${x.hecho ? 'Desmarcar' : 'Marcar como comprado'}">${x.hecho ? '✓' : ''}</button>
-        <div class="principal"><div class="nombre">${esc(x.texto)}</div>${supers ? `<div class="suave">${esc(supers)}</div>` : ''}</div>
+        ${a ? figura(a) : ''}
+        <div class="principal"><div class="nombre">${esc(x.texto)}</div>
+          ${x.hecho ? (s ? `<div class="suave">${esc(s)}</div>` : '') : `<button class="enlace-super" data-accion="compra-super" data-id="${x.id}">${!s ? '¿Dónde lo compras?' : otros.length ? `También en ${esc(otros.join(', '))} · cambiar` : 'Cambiar supermercado'}</button>`}</div>
         <button class="chip" data-accion="compra-borrar" data-id="${x.id}" aria-label="Quitar">✕</button>
       </div>`;
   };
+  // Un bloque por supermercado; lo que no tiene ninguno va al final.
+  const grupos = new Map();
+  for (const x of pendientes) {
+    const s = superDe(x), clave = s.toLowerCase();
+    if (!grupos.has(clave)) grupos.set(clave, { nombre: s, items: [] });
+    grupos.get(clave).items.push(x);
+  }
+  const bloques = [...grupos.values()]
+    .sort((a, b) => !a.nombre - !b.nombre || a.nombre.localeCompare(b.nombre, 'es'))
+    .map(g => `<div class="seccion-titulo">${g.nombre ? esc(g.nombre) : 'Sin supermercado'} <small>${g.items.length}</small></div>
+      <div class="tarjeta">${g.items.map(fila).join('')}</div>`).join('');
   pintar({
     titulo: 'Lista de la compra', volver: true, pestana: 'mas',
     contenido: `
-      <form id="form-compra" class="tarjeta" style="display:flex;gap:8px;align-items:center">
-        <input name="texto" placeholder="Añadir… (ej.: huevos)" autocomplete="off" style="flex:1">
-        <button class="btn" type="submit">Añadir</button>
-      </form>
+      ${selectorCompra()}
       ${faltan.length ? `<button class="btn bloque secundario" data-accion="compra-planes" style="margin-bottom:12px">Añadir lo que falta para lo planeado (${faltan.length})</button>` : ''}
-      <div class="tarjeta">${pendientes.length ? pendientes.map(fila).join('') : '<div class="vacio">No tienes nada pendiente de comprar.</div>'}</div>
-      <p class="suave">Al marcar como comprado un alimento de tu cocina, pasa a "Tengo en casa". Debajo de cada uno ves dónde lo compras, si lo apuntaste en el alimento.</p>
+      ${bloques || '<div class="tarjeta"><div class="vacio">No tienes nada pendiente de comprar.</div></div>'}
+      <p class="suave">Al marcar un producto como comprado, pasa a "Tengo en casa".</p>
       ${hechos.length ? `
         <div class="seccion-titulo">Comprado <small>${hechos.length}</small></div>
         <div class="tarjeta">${hechos.map(fila).join('')}</div>
@@ -1307,7 +1403,7 @@ function bloqueMes(anio, mes, hasta, objetivos) {
     const f = fechaISO(new Date(anio, mes, d));
     if (f > hasta) break; // los días del mes siguiente que aún no tocan no se muestran
     const delDia = estado.comidas.filter(c => c.fecha === f);
-    const conFoto = delDia.find(c => c.foto);
+    const conFoto = delDia.find(c => c.foto && c.portada) || delDia.find(c => c.foto);
     const planeado = estado.planes.some(p => p.fecha === f);
     fuera += delDia.filter(c => c.fuera).length;
     if (delDia.length) {
@@ -1506,6 +1602,17 @@ function vistaDia(fecha) {
         <button class="boton-fuera" data-accion="planear-fuera" data-valor="${fecha}">${ICONOS.fuera} Comeré fuera</button>
       </div>` : '';
 
+  // Con más de una foto, se elige cuál se ve en el calendario.
+  const conFoto = delDia.filter(c => c.foto);
+  const portada = conFoto.find(c => c.portada) || conFoto[0];
+  const seccionPortada = conFoto.length < 2 ? '' : `
+      <div class="seccion-titulo">Foto del calendario</div>
+      <div class="tarjeta">
+        <div class="suave" style="margin-bottom:8px">¿Cuál quieres mostrar en la vista previa de este día?</div>
+        <div class="portadas">${conFoto.map(c => `<button class="${c === portada ? 'activa' : ''}" data-accion="portada" data-id="${c.id}" aria-pressed="${c === portada}">
+          <img src="${c.foto}" alt=""><span>${NOMBRE_MOMENTO[c.momento] || c.momento}</span></button>`).join('')}</div>
+      </div>`;
+
   const seccionComidas = esFuturo ? '' : `
       <div class="seccion-titulo">Comidas <small>${delDia.length}</small></div>
       <div class="tarjeta detalle-dia">${delDia.length ? delDia.map(c => filaComida(c, delDia)).join('') : '<div class="vacio">Este día no registraste nada.</div>'}</div>`;
@@ -1523,7 +1630,8 @@ function vistaDia(fecha) {
         ${esFuturo ? '' : barraProgreso('💧 Agua', aguaDe(fecha), objetivoAgua(), 'var(--color-agua)', 'ml')}
       </div>
       ${seccionPlanes}
-      ${seccionComidas}`,
+      ${seccionComidas}
+      ${seccionPortada}`,
   });
 }
 
@@ -1565,7 +1673,7 @@ function vistaAjustes() {
         <button class="btn bloque" type="submit">Guardar</button>
         <button class="btn bloque secundario" type="button" data-accion="probar-aviso" style="margin-top:10px">Probar un aviso ahora</button>
         <details class="info" style="margin-top:10px"><summary>¿Y si la app está cerrada?</summary>
-          <p class="suave">Las notificaciones funcionan mientras la app está abierta o recién minimizada. Si la cierras del todo, el móvil no la deja avisarte (en iPhone eso solo es posible con un servidor, y la app no usa ninguno para proteger tu privacidad).</p>
+          <p class="suave">Las notificaciones funcionan mientras la app está abierta o recién minimizada. Si la cierras del todo, el móvil no la deja avisarte.</p>
           <p class="suave">Si quieres avisos aunque la app esté cerrada, puedes añadirlos al calendario de tu móvil:</p>
           <button class="btn bloque secundario" type="button" data-accion="recordatorios">Añadir recordatorios a mi calendario</button>
         </details>
@@ -1712,6 +1820,16 @@ function pestanaBajo(x, y) {
   const el = document.elementFromPoint(x, y);
   return el && el.closest('.barra-nav a');
 }
+// Burbuja de cristal que sigue al dedo (imita el efecto de iOS). Se coloca sobre una pestaña o en una posición x.
+function colocarBurbuja(barra, pestana, x) {
+  const burbuja = barra.querySelector('.burbuja-nav');
+  const caja = barra.getBoundingClientRect();
+  const ancho = barra.querySelector('a').offsetWidth;
+  burbuja.style.width = ancho + 'px';
+  const centro = pestana ? pestana.offsetLeft + ancho / 2 : x - caja.left;
+  const izq = Math.max(4, Math.min(barra.clientWidth - ancho - 4, centro - ancho / 2));
+  burbuja.style.translate = izq + 'px 0';
+}
 document.addEventListener('pointerdown', (e) => {
   const barra = e.target.closest('.barra-nav');
   if (!barra || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -1719,8 +1837,14 @@ document.addEventListener('pointerdown', (e) => {
 });
 document.addEventListener('pointermove', (e) => {
   if (!arrastreNav) return;
-  if (Math.abs(e.clientX - arrastreNav.x0) > 8) arrastreNav.movido = true;
+  if (!arrastreNav.movido && Math.abs(e.clientX - arrastreNav.x0) > 8) {
+    arrastreNav.movido = true;
+    colocarBurbuja(arrastreNav.barra, arrastreNav.original); // sale de la pestaña actual
+    void arrastreNav.barra.offsetWidth; // fija esa posición antes de activar la animación
+    arrastreNav.barra.classList.add('arrastrando');
+  }
   if (!arrastreNav.movido) return;
+  colocarBurbuja(arrastreNav.barra, null, e.clientX);
   const a = pestanaBajo(e.clientX, e.clientY);
   if (!a) return;
   arrastreNav.barra.querySelectorAll('a').forEach(x => x.classList.toggle('activa', x === a));
@@ -1734,10 +1858,16 @@ function terminarArrastreNav(e, cancelado) {
   if (a) {
     ignorarClick = true;
     setTimeout(() => { ignorarClick = false; }, 300);
-    location.hash = a.getAttribute('href');
   } else {
     barra.querySelectorAll('a').forEach(x => x.classList.toggle('activa', x === original));
   }
+  // La burbuja se posa en la pestaña y después se abre.
+  if (a || original) colocarBurbuja(barra, a || original);
+  barra.classList.add('soltando');
+  setTimeout(() => {
+    barra.classList.remove('arrastrando', 'soltando');
+    if (a) location.hash = a.getAttribute('href');
+  }, 200);
 }
 document.addEventListener('pointerup', (e) => terminarArrastreNav(e, false));
 document.addEventListener('pointercancel', (e) => terminarArrastreNav(e, true));
@@ -1818,6 +1948,7 @@ document.addEventListener('click', async (e) => {
     case 'quitar-cocina': {
       const a = alimentoPorId(id);
       a.enCocina = false;
+      a.habitual = true; // sigue saliendo en "Tus productos" de la lista de la compra
       await db.guardar('alimentos', a);
       enrutar();
       toast(`${a.nombre} quitado de tu cocina`, 'Deshacer', async () => {
@@ -1884,6 +2015,28 @@ document.addEventListener('click', async (e) => {
     }
     // ---- Lista de la compra ----
     case 'compra-marcar': marcarCompra(id); break;
+    case 'compra-abrir':
+      if (estado.compraBusqueda) { estado.compraBusqueda = ''; estado.compraAbierta = false; }
+      else estado.compraAbierta = !estado.compraAbierta;
+      enrutar(); break;
+    case 'compra-anadir':
+      await anadirACompra([id]);
+      estado.compraBusqueda = '';
+      enrutar();
+      toast('Añadido a la lista'); break;
+    case 'compra-crear':
+      estado.nombreNuevo = estado.compraBusqueda.trim();
+      estado.compraBusqueda = '';
+      location.hash = '#/alimento/nuevo'; break;
+    case 'compra-super': elegirSuper(id); break;
+    case 'portada': {
+      const { fecha } = estado.comidas.find(c => c.id === id);
+      for (const c of estado.comidas.filter(c => c.fecha === fecha && !!c.portada !== (c.id === id))) {
+        c.portada = c.id === id;
+        await db.guardar('comidas', c);
+      }
+      enrutar(); break;
+    }
     case 'compra-borrar':
       estado.compra = estado.compra.filter(x => x.id !== id);
       await guardarCompra(); enrutar(); break;
@@ -1954,6 +2107,9 @@ document.addEventListener('change', async (e) => {
       c.foto = await comprimirFoto(el.files[0], 400, 0.65);
       await db.guardar('comidas', c);
       enrutar();
+      if (estado.comidas.filter(x => x.fecha === c.fecha && x.foto).length > 1 && !location.hash.startsWith('#/dia/')) {
+        toast('Hay varias fotos ese día', 'Elegir portada', () => { location.hash = '#/dia/' + c.fecha; });
+      }
     } catch {
       toast('No se pudo leer la foto');
     }
@@ -1998,6 +2154,13 @@ document.addEventListener('input', (e) => {
     estado.recetaBorrador[e.target.dataset.campo] = e.target.value;
     return;
   }
+  if (e.target.dataset.accion === 'buscar-compra') {
+    estado.compraBusqueda = e.target.value;
+    const pos = e.target.selectionStart;
+    vistaCompra();
+    const nuevo = document.querySelector('[data-accion="buscar-compra"]');
+    nuevo.focus(); nuevo.setSelectionRange(pos, pos);
+  }
   if (e.target.dataset.accion === 'buscar-cocina') {
     estado.cocinaBusqueda = e.target.value;
     const pos = e.target.selectionStart;
@@ -2013,17 +2176,7 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'form-perfil') guardarPerfil(e.target);
   if (e.target.id === 'form-agua') guardarAjustesAgua(e.target);
   if (e.target.id === 'form-receta') guardarReceta();
-  if (e.target.id === 'form-compra') {
-    const texto = String(new FormData(e.target).get('texto') || '').trim();
-    if (!texto) return;
-    // Si coincide con un alimento, se enlaza (así al comprarlo pasa a tu cocina y se ven sus supermercados).
-    const a = estado.alimentos.find(x => x.nombre.toLowerCase() === texto.toLowerCase());
-    estado.compra.push({ id: nuevoId(), texto: a ? a.nombre : texto, alimentoId: a ? a.id : null, hecho: false });
-    guardarCompra().then(() => {
-      vistaCompra();
-      document.querySelector('#form-compra [name="texto"]').focus();
-    });
-  }
+  if (e.target.id === 'form-compra') document.activeElement.blur(); // "Buscar" del teclado: solo lo cierra
 });
 
 window.addEventListener('hashchange', enrutar);

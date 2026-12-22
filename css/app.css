@@ -11,11 +11,18 @@ body {
 button, input, select, textarea { font: inherit; font-size: 16px; color: inherit; }
 button { cursor: pointer; }
 
+/* iOS dibuja una neblina bajo la barra de estado en las apps instaladas y no se puede quitar desde la web:
+   se baja el título para que no lo emborrone. */
+:root { --aire-cabecera: 0px; }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) { :root { --aire-cabecera: 14px; } }
+}
+
 /* ---------- Cabecera ---------- */
 .cabecera {
   background: var(--color-primario);
   color: var(--color-primario-texto);
-  padding: calc(env(safe-area-inset-top) + 14px) 18px 14px;
+  padding: calc(env(safe-area-inset-top) + 14px + var(--aire-cabecera)) 18px 14px;
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; gap: 10px;
 }
@@ -54,7 +61,8 @@ main {
   position: fixed; left: 10px; right: 10px;
   bottom: calc(10px + env(safe-area-inset-bottom));
   max-width: 700px; margin: 0 auto;
-  background: var(--color-superficie);
+  background: color-mix(in srgb, var(--color-superficie) 84%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
   border: 1px solid var(--color-borde);
   border-radius: 40px;
   box-shadow: 0 4px 18px rgba(0,0,0,.12);
@@ -69,16 +77,32 @@ main {
 .barra-nav a.activa { background: var(--color-nav-activa); color: var(--color-icono); }
 /* Deslizable con el dedo o el ratón (ver "Barra inferior deslizable" en app.js) */
 .barra-nav { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.barra-nav a { -webkit-user-drag: none; transition: background-color .12s; }
+.barra-nav a { -webkit-user-drag: none; transition: background-color .12s; position: relative; z-index: 1; }
+.barra-nav a svg { transition: scale .18s; }
+.burbuja-nav {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 34px; pointer-events: none; opacity: 0;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--color-icono) 14%, transparent), color-mix(in srgb, var(--color-icono) 28%, transparent));
+  border: 1px solid rgba(255, 255, 255, .45);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18), inset 0 1.5px 2px rgba(255, 255, 255, .65), inset 0 -2px 5px rgba(255, 255, 255, .2);
+}
+.barra-nav.arrastrando .burbuja-nav { opacity: 1; scale: 1.08 1.16; transition: translate .12s ease-out, scale .2s, opacity .12s; }
+.barra-nav.arrastrando a.activa { background: none; }
+.barra-nav.arrastrando a.activa svg { scale: 1.22; }
+.barra-nav.soltando .burbuja-nav { scale: 1; transition: translate .2s cubic-bezier(.3, 1.5, .6, 1), scale .2s; }
+@media (prefers-reduced-motion: reduce) {
+  .barra-nav .burbuja-nav, .barra-nav a svg { transition: none !important; }
+}
 
 /* ---------- Botones ---------- */
 .btn {
-  border: none; border-radius: var(--radio-pequeno); padding: 12px 16px;
+  border: none; border-radius: 30px; padding: 12px 18px;
   background: var(--color-primario); color: var(--color-primario-texto); font-weight: 600;
 }
 .btn.secundario { background: var(--color-superficie); color: var(--color-texto); border: 1px solid var(--color-borde); }
 .btn.peligro { background: var(--color-aviso); }
 .btn.bloque { display: block; width: 100%; }
+/* En Cocina los botones siguen rectangulares */
+body[data-pestana="cocina"] main .btn { border-radius: var(--radio-pequeno); }
 .btn:disabled { opacity: .45; }
 .botones-grandes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
 .boton-grande {
@@ -112,7 +136,14 @@ main {
 .etiqueta-mini.carbos { background: var(--color-carbos); }
 .etiqueta-mini.proteina { background: var(--color-proteina); }
 .etiqueta-mini.grasas { background: var(--color-grasas); }
-.etiqueta-mini.real { background: var(--color-acento); }
+.hoja-real {
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; vertical-align: -4px;
+  border-radius: 50%; background: var(--color-acento); color: #fff; flex-shrink: 0;
+}
+.hoja-real svg { width: 13px; height: 13px; }
+/* Foto o dibujo del alimento */
+.figura { width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; object-fit: cover; }
+.figura.dibujo { display: flex; align-items: center; justify-content: center; font-size: 32px; line-height: 1; }
 .etiqueta-mini.usos { background: var(--color-texto-suave); }
 
 /* ---------- Pestañas / chips ---------- */
@@ -124,7 +155,7 @@ main {
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .chip {
   border: 1px solid var(--color-borde); background: var(--color-superficie); border-radius: 20px;
-  padding: 7px 13px; font-size: 14px; font-weight: 600; color: var(--color-texto);
+  padding: 9px 14px; min-height: 40px; font-size: 14px; font-weight: 600; color: var(--color-texto);
 }
 .chip.activa { background: var(--color-primario); color: var(--color-primario-texto); border-color: var(--color-primario); }
 
@@ -142,31 +173,48 @@ main {
 .columna.grasas > summary { background: var(--color-grasas); }
 .columna .dentro { padding: 4px 14px 12px; }
 .subdesplegable > summary { font-weight: 600; padding: 10px 0; cursor: pointer; color: var(--color-texto-suave); }
+/* Cuadrícula de 2 columnas. La casilla elegida ocupa todo el ancho; "dense" rellena el hueco que deje. */
+.cuadricula-alimentos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 10px; }
+.opcion { display: flex; flex-direction: column; min-width: 0; }
+.opcion.elegida { grid-column: 1 / -1; }
+.opcion > .deslizable, .opcion .contenido-deslizable, .opcion .alimento-opcion { flex: 1; }
+.opcion > .deslizable, .opcion .contenido-deslizable { display: flex; flex-direction: column; margin-bottom: 0; border-radius: var(--radio); }
 .alimento-opcion {
-  display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: var(--radio-pequeno);
-  border: 1px solid var(--color-borde); margin-bottom: 8px; background: var(--color-superficie);
+  position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+  padding: 14px 10px 10px; border-radius: var(--radio); min-height: 150px; cursor: pointer;
+  border: 1px solid var(--color-borde); background: var(--color-superficie);
 }
+.alimento-opcion .figura { width: 64px; height: 64px; }
+.alimento-opcion .figura.dibujo { font-size: 46px; }
+.alimento-opcion .nombre { font-weight: 600; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
+.alimento-opcion .hoja-real { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; }
+.alimento-opcion .hoja-real svg { width: 16px; height: 16px; }
+.alimento-opcion .boton-casa { width: 100%; padding: 9px 4px; min-height: 42px; font-size: 13px; }
+.opcion.elegida .alimento-opcion { flex-direction: row; flex-wrap: wrap; text-align: left; min-height: 0; padding: 12px 40px 12px 48px; gap: 10px; }
+.opcion.elegida .alimento-opcion .check { top: 50%; translate: 0 -50%; left: 12px; }
+.opcion.elegida .figura { width: 48px; height: 48px; }
+.opcion.elegida .figura.dibujo { font-size: 36px; }
 .alimento-opcion.seleccionado { background: var(--color-resaltado); border-color: var(--color-acento); }
 .alimento-opcion .check {
-  width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--color-borde); flex-shrink: 0;
+  position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--color-borde); flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff;
 }
 .alimento-opcion.seleccionado .check { background: var(--color-acento); border-color: var(--color-acento); }
 .alimento-opcion .principal { flex: 1; min-width: 0; }
 .alimento-opcion .dato { font-weight: 700; font-size: 14px; white-space: nowrap; }
 .cantidad {
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: -4px 0 10px 34px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 4px 10px;
 }
-.cantidad button { border: 1px solid var(--color-borde); background: var(--color-superficie); border-radius: 16px; padding: 5px 12px; font-weight: 700; }
+.cantidad button { border: 1px solid var(--color-borde); background: var(--color-superficie); border-radius: 22px; min-width: 50px; min-height: 44px; padding: 5px 12px; font-size: 17px; font-weight: 700; }
 .cantidad button.activa { background: var(--color-acento); color: #fff; border-color: var(--color-acento); }
-.cantidad input { width: 70px; padding: 5px 8px; border: 1px solid var(--color-borde); border-radius: var(--radio-pequeno); }
+.cantidad input { width: 78px; min-height: 44px; padding: 5px 10px; background: var(--color-superficie); border: 1px solid var(--color-borde); border-radius: var(--radio-pequeno); }
 
 /* Resumen flotante del plato */
 .resumen-plato {
   position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
   max-width: 700px; margin: 0 auto; z-index: 25;
   background: var(--color-primario); color: var(--color-primario-texto);
-  border-radius: var(--radio); padding: 12px 14px; box-shadow: 0 4px 18px rgba(0,0,0,.25);
+  border-radius: 30px; padding: 12px 14px 12px 20px; box-shadow: 0 4px 18px rgba(0,0,0,.25);
   display: flex; align-items: center; gap: 10px;
 }
 .resumen-plato .cifras { flex: 1; font-size: 13px; line-height: 1.45; }
@@ -180,7 +228,7 @@ main {
   /* Alto: el hueco de la pantalla (menos cabecera ~58px, márgenes y barra de abajo ~110px)
      repartido en 4 filas, para que quepan 8 casillas sin scroll (con 14px de aire sobre la barra).
      Si hay más, se desliza. */
-  min-height: max(112px, calc((100dvh - 58px - env(safe-area-inset-top) - 16px - 124px - env(safe-area-inset-bottom) - 36px) / 4));
+  min-height: max(112px, calc((100dvh - 58px - var(--aire-cabecera) - env(safe-area-inset-top) - 16px - 124px - env(safe-area-inset-bottom) - 36px) / 4));
   padding: 12px; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 10px; text-align: center; font-weight: 700; font-size: 16px; color: var(--color-texto);
   text-decoration: none; position: relative;
@@ -241,12 +289,12 @@ details.info > summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 
 /* ---------- Deslizar para quitar ---------- */
 .deslizable { position: relative; overflow: hidden; border-radius: var(--radio-pequeno); margin-bottom: 8px; }
-.deslizable .alimento-opcion { margin-bottom: 0; }
 .tarjeta .deslizable { border-radius: 0; margin-bottom: 0; }
 .papelera {
   position: absolute; top: 0; right: 0; bottom: 0; width: 80px; border: none;
   background: var(--color-aviso); color: #fff; display: flex; align-items: center; justify-content: center;
 }
+.opcion .papelera { top: 2px; right: 2px; bottom: 2px; border-radius: var(--radio); }
 .papelera svg { width: 26px; height: 26px; }
 .contenido-deslizable {
   position: relative; background: var(--color-superficie); transition: transform .2s;
@@ -286,7 +334,7 @@ details.desplegable-claro > .dentro { padding: 12px 14px 0; }
 /* ---------- Botón "He comido fuera" ---------- */
 .boton-fuera {
   width: 100%; margin-top: 12px; border: 2px dashed var(--color-borde); background: var(--color-superficie);
-  border-radius: var(--radio); padding: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 30px; padding: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px;
 }
 .boton-fuera svg { width: 22px; height: 22px; }
 
@@ -300,11 +348,15 @@ details.desplegable-claro > .dentro { padding: 12px 14px 0; }
 .acciones-fila { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .chip svg { width: 16px; height: 16px; vertical-align: -3px; }
 .chip:disabled { opacity: .35; }
-.chip-pequeno { padding: 4px 10px; font-size: 12px; margin-top: 6px; }
+/* Elegir la foto que se ve en el calendario */
+.portadas { display: flex; flex-wrap: wrap; gap: 10px; }
+.portadas button { border: 3px solid transparent; border-radius: 16px; padding: 3px; background: none; font-size: 13px; font-weight: 600; }
+.portadas button.activa { border-color: var(--color-acento); }
+.portadas img { display: block; width: 88px; height: 88px; object-fit: cover; border-radius: 10px; margin-bottom: 4px; }
 
 /* ---------- Calendario (meses en vertical, 2 por pantalla) ---------- */
 .dias-semana {
-  position: sticky; top: calc(env(safe-area-inset-top) + 58px); z-index: 5;
+  position: sticky; top: calc(env(safe-area-inset-top) + 58px + var(--aire-cabecera)); z-index: 5;
   display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px;
   background: var(--color-fondo); padding: 6px 0; margin: -16px 0 4px;
   text-align: center; font-size: 12px; font-weight: 700; color: var(--color-texto-suave);
@@ -352,8 +404,10 @@ details.desplegable-claro > .dentro { padding: 12px 14px 0; }
 .recorte { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Lista de la compra ---------- */
+.lista-productos { max-height: 46vh; overflow-y: auto; margin-top: 8px; padding-right: 8px; }
+.enlace-super { border: none; background: none; padding: 6px 0; font-size: 13px; text-align: left; color: var(--color-icono); text-decoration: underline; text-underline-offset: 2px; }
 .check-compra {
-  width: 28px; height: 28px; flex-shrink: 0; border-radius: 8px;
+  width: 36px; height: 36px; flex-shrink: 0; border-radius: 8px;
   border: 2px solid var(--color-borde); background: var(--color-superficie);
   color: #fff; font-weight: 700; font-size: 16px; cursor: pointer;
 }

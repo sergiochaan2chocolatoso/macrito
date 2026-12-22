@@ -37,6 +37,8 @@ export const ICONOS = {
 </g>
 <g transform="translate(12 14.5) rotate(-6) scale(1 .45)"><path d="${ENGRANAJE}" fill="currentColor" fill-opacity="0.6" fill-rule="evenodd" stroke-width="1.2" vector-effect="non-scaling-stroke"/></g>
 <g transform="translate(12 13.2) rotate(-6) scale(1 .45)"><path d="${ENGRANAJE}" fill="currentColor" fill-rule="evenodd" stroke-width="1.2" vector-effect="non-scaling-stroke"/></g>`),
+  // Hoja: marca de "comida real".
+  hoja: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 3.5C11 3 4.5 7 4.5 13.5c0 1.7.5 3.1 1.3 4.2C8 13 11.5 10 15.5 8.5 11.5 11.5 8.5 15 7 20.5l1.8.5c.3-1.1.6-2.1 1-3 6.7 1 11.2-4.5 10.7-14.5z"/></svg>',
   papelera: trazo('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/>'),
   camara: trazo('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'),
   copia:trazo('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'),

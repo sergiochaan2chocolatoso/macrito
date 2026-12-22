@@ -1,11 +1,11 @@
 // Permite usar la app sin conexión y que se actualice sola.
 // IMPORTANTE: cada vez que se publique una versión nueva, sube el número de VERSION.
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = 'macrito-' + VERSION;
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest',
   './css/theme.css', './css/app.css',
-  './js/app.js', './js/db.js', './js/catalogo.js', './js/formulas.js', './js/iconos.js', './js/creador.js',
+  './js/app.js', './js/db.js', './js/catalogo.js', './js/formulas.js', './js/iconos.js', './js/dibujos.js', './js/creador.js',
   './iconos/icono-180.png', './iconos/icono-192.png', './iconos/icono-512.png',
 ];
 
