@@ -1286,13 +1286,13 @@ async function guardarPerfil(form) {
 // REGISTRO: calendario (estilo BeReal) y detalle de un día
 // =========================================================
 
-// Último día que se puede ver: el final del mes actual o, si la semana actual
-// sigue en el mes siguiente, el domingo de esta semana (para poder planearla entera).
+// Último día que se puede ver: el final del mes actual o el domingo de la semana
+// siguiente, lo que llegue más tarde (así siempre se puede planear la semana que viene entera).
 function ultimoDiaVisible() {
   const hoy = new Date();
   const finMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0);
   const domingo = new Date(hoy);
-  domingo.setDate(hoy.getDate() + (6 - ((hoy.getDay() + 6) % 7)));
+  domingo.setDate(hoy.getDate() + (13 - ((hoy.getDay() + 6) % 7)));
   return fechaISO(domingo > finMes ? domingo : finMes);
 }
 

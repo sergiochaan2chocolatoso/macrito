@@ -259,7 +259,7 @@ details.info > summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
   background: var(--color-resaltado); border-left: 4px solid var(--color-acento);
   border-radius: var(--radio-pequeno); padding: 10px 12px; font-size: 14px; line-height: 1.45; margin: 10px 0 14px;
 }
-.consejo a { color: var(--color-primario); font-weight: 700; }
+.consejo a { color: var(--color-icono); font-weight: 700; }
 
 /* ---------- Desplegable claro (micros) ---------- */
 details.desplegable-claro { border: 1px solid var(--color-borde); border-radius: var(--radio-pequeno); margin: 6px 0 14px; }
