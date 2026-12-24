@@ -1,6 +1,6 @@
 // Permite usar la app sin conexión y que se actualice sola.
 // IMPORTANTE: cada vez que se publique una versión nueva, sube el número de VERSION.
-const VERSION = 'v13';
+const VERSION = 'v14';
 const CACHE = 'macrito-' + VERSION;
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest',

@@ -103,6 +103,7 @@ main {
 }
 .btn.secundario { background: var(--color-superficie); color: var(--color-texto); border: 1px solid var(--color-borde); }
 .btn.peligro { background: var(--color-aviso); }
+.btn.btn-agua { background: var(--color-agua-boton); color: var(--color-agua-boton-texto); }
 .btn.bloque { display: block; width: 100%; }
 /* En Cocina los botones siguen rectangulares */
 body[data-pestana="cocina"] main .btn { border-radius: var(--radio-pequeno); }

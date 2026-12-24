@@ -42,6 +42,8 @@
   --color-provisional-texto: #7a5b00;
   --color-toast-fondo: #1c2a2f;
   --color-agua: #2f8fd8;
+  --color-agua-boton: #b5e0f7;
+  --color-agua-boton-texto: #0d3b57;
   --color-plan: #7c4dde;          /* lo planeado (meal prep) */
   --color-plan-texto: #5a34b0;
   --color-plan-fondo: #f3eefd;
@@ -80,6 +82,8 @@
   --color-provisional-borde: #6b5a1f;
   --color-provisional-texto: #f0d58a;
   --color-toast-fondo: #33454a;
+  --color-agua-boton: #6fbce8;
+  --color-agua-boton-texto: #06283b;
   --color-plan: #a98bff;
   --color-plan-texto: #c9b6ff;
   --color-plan-fondo: #251d3a;
@@ -108,6 +112,8 @@
     --color-provisional-borde: #6b5a1f;
     --color-provisional-texto: #f0d58a;
     --color-toast-fondo: #33454a;
+    --color-agua-boton: #6fbce8;
+    --color-agua-boton-texto: #06283b;
     --color-plan: #a98bff;
     --color-plan-texto: #c9b6ff;
     --color-plan-fondo: #251d3a;

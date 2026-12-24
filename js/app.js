@@ -476,7 +476,7 @@ function vistaInicio() {
       ${barraProgreso('💧 Agua', mlHoy, objetivoAgua(), 'var(--color-agua)', 'ml')}
       <div class="fila-agua">
         <button class="btn secundario" data-accion="agua" data-valor="-${VASO_ML}" aria-label="Quitar un vaso" ${mlHoy ? '' : 'disabled'}>−</button>
-        <button class="btn" data-accion="agua" data-valor="${VASO_ML}" style="flex:1">+ 1 vaso (${VASO_ML} ml)</button>
+        <button class="btn btn-agua" data-accion="agua" data-valor="${VASO_ML}" style="flex:1">+ 1 vaso (${VASO_ML} ml)</button>
         <button class="boton-info" data-accion="consejos-agua" aria-label="Consejos para beber agua">i</button>
       </div>
       <div class="suave" style="margin-top:8px">Consejo: ${consejoDelDia()}</div>
@@ -512,7 +512,7 @@ function iniciarPlato(grupo, momento, extra = {}) {
     grupo,
     momento: momento || momentoSugerido(grupo),
     items: new Map(),        // id -> cantidad (en la unidad del alimento)
-    vista: 'todo',           // solo en desayuno: 'todo' | 'salado' | 'dulce'
+    vista: extra.recetaBorrador ? 'todo' : grupo, // solo en desayuno: 'todo' | 'salado' | 'dulce'. Empieza en lo que se ha pulsado
     orden: 'macro',          // 'macro' | 'frecuencia' | 'alfabetico'
     soloReal: false,
     abiertos: new Set(['carbos', 'proteina', 'grasas', 'carbos-cocina', 'proteina-cocina', 'grasas-cocina']),
@@ -528,6 +528,8 @@ function iniciarPlato(grupo, momento, extra = {}) {
       if (!alimentoPorId(it.id)) continue;
       plato.items.set(it.id, it.cant);
       if (!extra.recetaBorrador) plato.fijos.add(it.id);
+      // Si lo planeado mezcla dulce y salado, se empieza viendo todo para no esconder nada.
+      if (![grupo, 'ambos'].includes(alimentoPorId(it.id).grupo)) plato.vista = 'todo';
     }
     if (plato.items.size) for (const [c] of COLUMNAS) plato.abiertos.add(c + '-sugerencias');
   }
